@@ -1,370 +1,329 @@
-# Sarvam Inter-IIT Tech Meet 15.0 — Part A Starter
+# Sarvam — Streaming Hindi-to-English Speech Translation
 
-This repository is a conservative first scaffold for building the Part A dataset described in the Sarvam problem statement. It intentionally starts with provenance, manifest format, WAV validation and source-hour accounting. It does **not** yet download third-party data or generate/translate speech automatically.
+> **Inter-IIT Tech Meet 15.0 · Speech-to-Speech Translation Challenge**  
+> Data pipeline first: curated Hindi audio → verified verbatim transcripts → word-level timing → reviewed English translations → reproducible dataset release.
 
-## Why start here?
+[![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/) [![Current focus](https://img.shields.io/badge/current%20focus-Part%20A%20data%20engineering-0A7B83)](#current-status) [![Audio contract](https://img.shields.io/badge/audio-mono%20PCM16%20%40%2024%20kHz-6A5ACD)](#part-a-dataset-contract)
 
-A record that cannot be traced to a legal source, rebuilt, checked, and audited is not useful for this competition. The validator catches structural and audio-format failures before ASR, alignment, translation, and synthesis are added.
+This repository contains the data-engineering pipeline for the Sarvam Inter-IIT Tech Meet 15.0 challenge: building a high-quality dataset and, later, fine-tuning a supplied model for **streaming Hindi speech → English speech translation**.
 
-## Requirements
+The project is deliberately proceeding in small, auditable increments. It does **not** yet claim a completed Part A dataset, a fine-tuned checkpoint, or a deployed streaming system. The current focus is validating each data transformation and keeping unreviewed records out of the final manifest.
 
-- Python 3.11+
-- No third-party Python package required for the initial validator
+## Why this problem is interesting
+
+A real-time speech translator must do more than produce a fluent sentence after hearing a complete recording. It must preserve intent while producing irreversible audio incrementally. Hindi’s subject–object–verb structure can delay decisive information until late in an utterance; premature generation can guess or commit to an action before the verb or a self-correction is heard.
+
+The data and later evaluation focus on failure modes that sentence-level translation metrics can miss:
+
+- **Intent:** agents, actions, negation, conditions, requests, refusals and corrections.
+- **Entities:** names, places, dates, phone/account identifiers, digit sequences, amounts and units such as lakh/crore.
+- **Hindi–English code-switching:** English-origin words spoken inside Hindi sentences.
+- **Causally safe streaming:** low first-audio delay without premature commitments that later need to be withdrawn.
+- **Audio delivery:** intelligible, continuous English speech with no protocol violations.
+
+The competition’s final KPI weighting makes intent accuracy (18 points), entity accuracy (18) and latency (16) particularly important, followed by translation quality (12) and audio naturalness (6). Dataset audit and deployment gates are prerequisites, not optional polish.
+
+## Current status
+
+### Part A — dataset engineering (**in progress**)
+
+Implemented or prototyped:
+
+- **IndicVoices profiling:** a shuffled sample of 3,000 Hindi training rows was inspected without decoding audio. The sample contained 398 speakers; median clip duration was 6.397 s; 777 rows were 10–30 s, totalling approximately 3.0566 h before quality filtering.
+- **Real-audio pilot:** 23 candidate records, 5.147 minutes total, 23 speakers and three scenarios (8 Extempore, 8 Read, 7 Conversation). Exported as mono 24 kHz PCM-16 WAV for manual review.
+- **Quality observations:** manual listening found noticeable background noise and unclear/clipped beginnings or endings in some clips. Dataset-level “excellent” flags were not treated as sufficient evidence of intelligibility.
+- **Controlled synthetic text bank:** 36 Hindi utterance/English translation candidates across 14 domains, with emphasis on numbers, amounts, entities, negation, conditions, self-corrections and code-switching.
+- **TTS prototype:** Hindi speech candidates generated using Sarvam Bulbul v3, language code `hi-IN`, speaker `shubh`, WAV/24 kHz, with declared pace/temperature and cached output provenance.
+- **ASR cross-check:** integrated Sarvam Saaras v4 in verbatim mode to compare generated speech with candidate transcripts. ASR is used as an independent disagreement detector, not as ground truth.
+- **Hindi word-alignment prototype:** local CTC forced-alignment pipeline with separate word-level review exports. Low-confidence alignments and timing candidates remain subject to manual audit.
+- **Fail-closed dataset assembly:** separate real/synthetic ready-manifest builders and a combined builder check review gates, schema, source accounting and the 200-hour cap before writing final output.
+- **Reproducibility tooling:** source registries, stable IDs and hashes, cached non-deterministic API outputs, review sheets, source-hour audit and a run-card generator.
+
+### Measured pilot facts (not full-dataset claims)
+
+| Measurement | Current observation | Interpretation |
+|---|---:|---|
+| IndicVoices rows inspected | 3,000 | Shuffled metadata sample, not a census |
+| Unique speakers in sample | 398 | Coverage observed in this sample |
+| Median duration | 6.397 s | Many rows are short chunks |
+| Rows of 10+ seconds | 777 / 3,000 | About 3.0566 h before quality review |
+| Initial audio pilot | 23 records | 5.147 min; QA pilot only |
+| Persistent-noise flag in initial pilot | 8 / 23 | Requires listening-based decisions |
+| Synthetic seed utterances | 36 | Text bank; translations still need review |
+| Initial synthetic TTS sample | 3 utterances | Listening performed; further gates remain |
+
+A rough extrapolation of the 10+ second sample to the reported 445,160 Hindi training rows suggests a large potential pool, but it is **not** an estimate of approved usable hours: sample representativeness, duplication, overlapping source intervals, source permissions and transcript/audio failures have not been resolved at full scale.
+
+### Explicitly not complete yet
+
+- Final, reviewed and frozen Part A dataset.
+- Full source rights/provenance decisions and parent-recording interval accounting for real data.
+- Completed bilingual translation review and approved word-level timings for all candidate records.
+- Final combined JSONL and reproducibility release audit.
+- Part B fine-tuning, model evaluation, streaming WebSocket service and final container.
+
+## Pipeline design
+
+~~~text
+Real speech source (IndicVoices candidate)
+  └─ metadata profile → source/licence register → small pilot
+      → audio + verbatim transcript review → ASR cross-check
+      → Hindi word alignment → English translation draft/review
+      → provenance + interval/hour audit → real-ready JSONL
+
+Controlled Hindi seed bank
+  └─ versioned Hindi/English text candidates → Bulbul v3 Hindi TTS
+      → cached WAV + generation metadata → listening + Saaras ASR
+      → transcript correction → Hindi word alignment
+      → bilingual English review → synthetic-ready JSONL
+
+real-ready JSONL + synthetic-ready JSONL
+  └─ schema/WAV validation + duplicate-ID checks + source-hour audit
+      → combined Part A manifest (only when every release gate passes)
+~~~
+
+Each branch remains separate until its review gates pass. Candidate manifests are intentionally not the official final manifest.
+
+## Part A dataset contract
+
+The target Part A records follow the competition’s dataset specification. The pipeline validates:
+
+- **Audio:** mono, 16-bit PCM WAV, 24 kHz; positive duration, no longer than 60 seconds.
+- **Hindi transcript:** verbatim speech, including meaningful fillers/repetitions and self-corrections; English-origin words represented in Devanagari as spoken; sentence-final punctuation.
+- **Hindi word timings:** start/end timestamps for each transcript word, ordered, finite, non-negative and within clip duration. Aligner output is only a candidate until audited.
+- **English translation:** sentence-level and semantically faithful, preserving names, numbers, monetary units, negation, conditions and corrected intent.
+- **Provenance:** source/version, file identity/hash, real-source interval or synthetic generation source, model/voice/configuration and required source/translation metadata.
+- **Budget:** no more than 200 hours. Real recordings are accounted for by the union of source intervals; each distinct synthetic audio file counts once under the competition rules.
+- **Human gates:** audio quality, boundary completeness, transcript fidelity, translation fidelity, timing review and source rights cannot be inferred from file-format checks alone.
+
+The validator is intentionally conservative. It catches structural defects but cannot prove that speech is intelligible, transcript wording is verbatim, translations preserve meaning, rights permit redistribution, or acoustic alignment is correct.
+
+## Current design decisions
+
+1. **Start with a small pilot, not a bulk download.** This exposes schema, audio, transcript and licensing problems before major storage and review costs accumulate.
+2. **Treat IndicVoices as a candidate, not an automatically approved source.** Its public README identifies CC BY 4.0, but source access conditions, attribution and exact redistribution permissions still need documented review.
+3. **Keep complete short utterances when useful.** The competition’s 10–60 s range describes evaluation sessions; it is not a universal 10-second minimum for every Part A record. Reject fragments, not duration alone.
+4. **Investigate parent recordings before scaling chunked audio.** The Hugging Face chunk metadata omits original source offsets; separate full recordings and JSON annotations may recover context and correct source-hour accounting. Do not download all five large archives until a small parent-match experiment justifies it.
+5. **Start synthetic data with controlled text.** Paired, versioned utterances isolate TTS fidelity from translation-generation errors. Expand by measured error category rather than by volume alone.
+6. **ASR is a verifier, not the authority.** Orthographic and punctuation differences are useful diagnostics; disagreement triggers listening and review, never automatic replacement of the reference transcript.
+7. **Forced alignment is not proof.** A CTC aligner can fit an incorrect transcript. Preserve confidence signals and manually audit word boundaries, especially names and number sequences.
+8. **Fail closed.** Pending review, missing provenance, stale transcript hashes, unreviewed word timings or an hour-budget violation block finalization.
+
+See [docs/decision_log.md](docs/decision_log.md), [docs/source_audit.md](docs/source_audit.md) and [docs/pilot_review_and_source_decision.md](docs/pilot_review_and_source_decision.md) for decisions, assumptions and unresolved issues.
+
+## Repository structure
+
+This is a high-level guide to the current project areas. Audio and generated data are selectively ignored, although exploratory pilot directories currently exist in the repository; these should remain **candidate artefacts only**, not approved training data.
+
+~~~text
+sarvam/
+├── configs/
+│   ├── part_a.yaml                 # language, audio and hour-budget constraints
+│   └── synthetic_tts.json          # pinned Sarvam TTS settings
+├── data/
+│   ├── raw/                        # local source audio; intended to stay private
+│   ├── interim/                    # normalized/processed audio; intended to stay private
+│   └── synthetic/
+│       ├── hindi_seed_bank.jsonl   # controlled text/translation candidates
+│       ├── hindi_seed_bank_v1_1.jsonl
+│       ├── hindi_repair_seed_bank_v1.jsonl
+│       ├── asr_outputs.jsonl       # cached ASR result records
+│       ├── asr_repair_outputs.jsonl
+│       ├── hindi_word_alignments.jsonl
+│       └── audio_repair/           # local repair WAVs; review sharing restrictions
+├── docs/
+│   ├── source_audit.md
+│   ├── decision_log.md
+│   ├── pilot_review_and_source_decision.md
+│   ├── archive_size_and_next_experiment.md
+│   ├── SYNTHETIC_PIPELINE.md
+│   ├── PART_A_v0_7_NEXT_STEPS.md
+│   └── alignment_and_tts_repair_v0_9.md
+├── manifests/
+│   ├── source_registry.csv
+│   ├── pilot_candidates.jsonl
+│   ├── pilot_source_files.csv
+│   ├── pilot_transcript_review.csv
+│   ├── synthetic_audio_repair_review.csv
+│   ├── synthetic_translation_review.csv
+│   ├── synthetic_translation_repair_review.csv
+│   ├── hindi_alignment_review.csv
+│   ├── hindi_alignment_word_review.csv
+│   └── part_a.jsonl               # final target manifest; currently empty
+├── pilot_strict_5_10/              # exploratory duration cohort
+├── pilot_strict_10_60/             # exploratory duration cohort
+├── reports/                        # profiling, pilot, ASR and QA outputs
+├── schemas/
+│   └── part_a_record.schema.json
+├── scripts/                        # CLI entry points; see summary below
+├── src/sarvam_parta/
+│   ├── validator.py
+│   ├── hours.py
+│   ├── hf_pilot.py
+│   ├── synthetic_tts.py
+│   ├── asr_qa.py
+│   └── ctc_alignment.py
+├── tests/                          # unit/regression tests for the data pipeline
+├── requirements-pilot.txt
+├── requirements-synthetic.txt
+├── requirements-asr.txt
+├── requirements-alignment.txt
+├── pyproject.toml
+├── .gitignore
+└── README.md
+~~~
+
+Important CLI groups in `scripts/`:
+
+- **Source intake:** `inspect_hf_dataset.py`, `profile_hf_dataset.py`, `build_hf_pilot.py`, `map_indicvoices_parent_sources.py`, `index_indicvoices_parent_archive.py`, `audit_pilot_wavs.py`.
+- **Synthetic candidate generation:** `validate_synthetic_texts.py`, `synthesize_hindi_seed_audio.py`, `run_sarvam_asr_audit.py`.
+- **Review and alignment:** `build_translation_review.py`, `draft_real_english_translations.py`, `align_hindi_words.py`, `align_reviewed_hindi_csv.py`, `export_alignment_review.py`, `export_alignment_word_review.py`.
+- **Validation and release:** `build_part_a_synthetic_ready.py`, `build_part_a_real_ready.py`, `build_final_part_a.py`, `audit_hours.py`, `build_part_a_run_card.py`, `validate_manifest.py`.
+
+The tree omits individual WAVs and generated artefacts. See the actual repository for the precise current file list; review CSVs and ignored files can differ by machine.
 
 ## Setup
 
-### Windows PowerShell
+Python 3.11+ is the current development target. On Windows PowerShell:
 
-```powershell
-cd sarvam_part_a_starter
+~~~powershell
+git clone https://github.com/saurabh-sah/sarvam.git
+cd sarvam
+
 py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python --version
-```
+python -m pip install --upgrade pip
+~~~
 
-### Linux/macOS
+Dependencies are separated by stage so metadata-only work does not require every audio/ML dependency:
 
-```bash
-cd sarvam_part_a_starter
-python3.11 -m venv .venv
-source .venv/bin/activate
-python --version
-```
+~~~powershell
+# Metadata profiling / pilot extraction
+python -m pip install -r requirements-pilot.txt
 
-## Repository layout
+# Synthetic Hindi TTS
+python -m pip install -r requirements-synthetic.txt
 
-```text
-configs/part_a.yaml             Human-readable target constraints
-manifests/source_registry.csv   Source/licence intake register
-manifests/part_a.jsonl          Final-record manifest (starts empty)
-schemas/part_a_record.schema.json
-src/sarvam_parta/validator.py   Metadata + WAV contract validator
-src/sarvam_parta/hours.py       Conservative source-hour accounting
-scripts/                             Command-line entry points
-```
+# Saaras ASR cross-check
+python -m pip install -r requirements-asr.txt
 
-Raw audio and derived audio belong under `data/`, which is excluded from Git. Do not commit private, gated, or redistribution-restricted audio into a public repository.
+# Hindi CTC alignment
+python -m pip install -r requirements-alignment.txt
+~~~
 
-## First commands
+Install only the dependency group required for your current stage. Some stages require Hugging Face authentication and acceptance of the acoustic model’s access conditions; API stages require a Sarvam API key.
 
-Inspect only a few Hindi records from the official candidate dataset before deciding on a bulk download. This optional step requires a Hugging Face account, acceptance of the repository's terms, and the `datasets` package:
+## Reproducible workflow
 
-```bash
-python -m pip install datasets
+### 1. Inspect and profile IndicVoices metadata
+
+First review and accept the current [IndicVoices dataset terms](https://huggingface.co/datasets/ai4bharat/IndicVoices) and authenticate with Hugging Face. Metadata inspection disables audio decoding to avoid unnecessary TorchCodec/FFmpeg dependencies.
+
+~~~powershell
 hf auth login
 python scripts/inspect_hf_dataset.py --dataset ai4bharat/IndicVoices --config hindi --split train --samples 3
-```
+python scripts/profile_hf_dataset.py --dataset ai4bharat/IndicVoices --config hindi --split train --max-rows 3000 --output reports/indicvoices_profile.json
+~~~
 
-If `train` is not a valid split for the current repository config, use the split name shown by the dataset card. The helper streams a tiny sample and reports fields/audio metadata; it does not download the entire dataset or save audio. It explicitly disables Hugging Face audio decoding because this inspection step needs only metadata, and automatic decoding can fail if TorchCodec/FFmpeg native DLLs are missing or incompatible. Do not paste or commit an access token.
+Profiling is a bounded sample, not a census. Network failures are separate from audio-decoding compatibility. Do not infer whole-dataset quality from these statistics.
 
-If a request fails with a Hugging Face connection interruption after this change, retry once and check network/proxy access and dataset permissions. That is separate from the TorchCodec decoding problem.
+### 2. Export a small candidate pilot
 
-Validate the current manifest (it is intentionally empty at project creation):
+~~~powershell
+python scripts/build_hf_pilot.py --dataset ai4bharat/IndicVoices --config hindi --split train --target-minutes 5 --min-duration 10 --max-duration 60 --max-scanned 3000 --max-per-speaker 1
+~~~
 
-```bash
-python scripts/validate_manifest.py manifests/part_a.jsonl --root . --allow-empty
-```
+For duration-cohort and stricter quality pilots, see [docs/archive_size_and_next_experiment.md](docs/archive_size_and_next_experiment.md) and [docs/pilot_review_and_source_decision.md](docs/pilot_review_and_source_decision.md). Candidate exports are **not** final data. Do not append them to `manifests/part_a.jsonl` before review.
 
-After adding records and WAVs, omit `--allow-empty`:
+### 3. Validate the seed bank and synthesize a tiny batch
 
-```bash
-python scripts/validate_manifest.py manifests/part_a.jsonl --root .
-python scripts/audit_hours.py manifests/part_a.jsonl
-```
-
-Exit code `0` means the command's checks passed; a non-zero exit means fix the reported problems before proceeding.
-
-## Initial workflow (do these in order)
-
-1. Review `docs/source_audit.md` and accept each source only after its licence, access conditions, attribution, redistribution rights, and consent basis have been recorded.
-2. Add one row per source version/file to `manifests/source_registry.csv` before processing any audio.
-3. Select a small pilot (roughly 20–30 minutes across multiple speakers/conditions) rather than downloading the full 200-hour allowance.
-4. Store immutable source audio under `data/raw/`; store normalized/segmented audio under `data/interim/`; place only accepted record WAVs under `data/final/audio/`.
-5. Fill one JSON object per line in `manifests/part_a.jsonl` following the problem statement's §5.2 format.
-6. Run the validator and source-hour audit.
-7. Manually audit transcript, translation and word-alignment correctness before scaling the pipeline.
-
-## Rules encoded in the validator
-
-- WAV must be mono, 16-bit PCM, 24 kHz.
-- Clip duration must be greater than zero and no more than 60 seconds.
-- Audio path must remain inside the selected dataset root.
-- Required record/source/sentence fields must exist and be non-empty where specified.
-- Timings must be finite, non-negative and inside the clip; word intervals must be ordered.
-- IDs must be unique.
-- Synthetic records must identify the generating model and voice.
-
-The validator cannot determine if audio truly contains one speaker, whether a transcript is verbatim, whether the English translation preserves intent, whether a licence permits redistribution, or whether forced alignment is acoustically correct. Those require separate automated checks and/or human review.
-
-## Reproducibility policy
-
-- Keep original source files unchanged.
-- Store source interval, file hash, source version and licence evidence in the source registry.
-- Archive all non-deterministic outputs (LLM translations, TTS outputs) and their generation settings; do not rely on regenerating identical outputs from a future API call.
-- Pin code/dependencies and record Git commit hashes for dataset releases.
-- Freeze the mid-term dataset. The problem statement prohibits adding new records or hours after the mid-term; only existing records may be improved.
-
-## Important legal and competition caveat
-
-A dataset listing a permissive licence is a lead, not a substitute for reviewing the actual licence, access agreement and source-level conditions. Follow the competition's requirement that real recordings be redistributable, keep attribution where required, and exclude sources with unclear rights. Do not publicly redistribute Sarvam API outputs or the competition checkpoint.
-
-## Next stage: profile and export an audit-only Hindi pilot
-
-The first three observed Hindi rows included durations of 25.694 s, 1.311 s, and 0.832 s. Two very short rows shared a speaker ID and neighbouring chunk names. Therefore, do **not** turn the first three rows directly into final records. First profile the duration and scenario distribution, then export only a small pilot with enough context.
-
-The current IndicVoices card labels the repository CC BY 4.0 and states that access requires accepting its conditions. It also says full-length audio recordings are available separately, with a corresponding JSON metadata/annotation file for each recording. Review those terms and attribution requirements before final inclusion. Reference: https://huggingface.co/datasets/ai4bharat/IndicVoices
-
-Install the pilot-only dependencies in your active `.venv`:
-
-```powershell
-python -m pip install -r requirements-pilot.txt
-```
-
-### 1. Profile metadata first (no audio export)
-
-```powershell
-python scripts/profile_hf_dataset.py `
-    --dataset ai4bharat/IndicVoices `
-    --config hindi `
-    --split train `
-    --max-rows 3000 `
-    --output reports/indicvoices_profile.json
-```
-
-This shuffles a bounded stream sample, removes the `audio_filepath` column, and reports duration buckets, unique speakers, scenarios, tasks and transcript/quality metadata. It is a sample, not a census of the full dataset.
-
-### 2. Export a five-minute candidate pilot
-
-```powershell
-python scripts/build_hf_pilot.py `
-    --dataset ai4bharat/IndicVoices `
-    --config hindi `
-    --split train `
-    --target-minutes 5 `
-    --min-duration 10 `
-    --max-duration 60 `
-    --max-scanned 3000 `
-    --max-per-speaker 1
-```
-
-The builder disables Hugging Face/TorchCodec decoding, saves the exact received source audio bytes under `data/raw/indicvoices_hindi/`, then uses `soundfile` and `scipy` to create mono PCM-16/24 kHz review WAVs under `data/interim/indicvoices_pilot_audio/`. The 5-minute default is a smoke test, not a commitment to the full data budget. Increase only after the files and transcript process are verified.
-
-Expected outputs:
-
-- `manifests/pilot_candidates.jsonl` — provenance and transcript candidates; **not** the official Part A manifest.
-- `manifests/pilot_transcript_review.csv` — open with Excel, listen to the referenced WAVs, and complete `corrected_hi_text`, `transcript_review_status`, and notes.
-- `manifests/pilot_source_files.csv` — per-file hashes and source-review status, intentionally marked `PENDING`.
-- `reports/indicvoices_pilot_build_report.json` — selection/rejection statistics and warnings.
-
-Use the unsanitized/verbatim fields only as candidates. The `normalized` field is not the required verbatim transcript. The final Hindi transcript must match audio: preserve fillers, repetitions and self-corrections; render English words in Devanagari as spoken; and add sentence-final punctuation. Noise tags are optional in the competition rules.
-
-**Do not append pilot candidates to `manifests/part_a.jsonl` yet.** The pilot lacks reviewed English translations and Hindi word-level timestamps. Its source-recording interval interpretation, redistribution approval and attribution must also be resolved before final inclusion. The builder treats each downloaded HF audio asset as its immediate source file with interval `0..asset_duration`; if the audit requires intervals against the full parent recording, use the official full-length audio plus JSON annotations and map the chunk to that parent before freezing Part A.
-
-### Tests
-
-```powershell
-python -m unittest discover -s tests -v
-```
-
-### If metadata profiling raises a TorchCodec error
-
-The profiler disables Hugging Face `Audio` decoding before dropping the audio column.
-Upgrade to this patched version and rerun the profile. Do not install random TorchCodec
-versions for metadata-only operations. If the log still ends with `Server disconnected`
-or a socket error after the TorchCodec error is gone, retry once and then check network/proxy
-connectivity and the Hugging Face repository access permissions.
-
-
-## v0.4 — Pilot review and parent-source mapping
-
-Read `docs/pilot_review_and_source_decision.md` before scaling dataset collection. The uploaded pilot's audit is in `reports/pilot_audio_qa_audit.csv` and `reports/pilot_audio_qa_summary.json`.
-
-To map chunk candidates to probable parent recording names:
-
-```powershell
-python scripts/map_indicvoices_parent_sources.py `
-    --candidates manifests/pilot_candidates.jsonl `
-    --output manifests/indicvoices_parent_targets.csv
-```
-
-After extracting one of the official full-length Hindi archives, match parent names against local source audio and JSON:
-
-```powershell
-python scripts/index_indicvoices_parent_archive.py `
-    --source-root "D:\data\IndicVoices" `
-    --targets manifests/indicvoices_parent_targets.csv `
-    --output manifests/indicvoices_parent_matches.csv
-```
-
-These scripts do not download archives, reconstruct or concatenate audio, or mark records approved. Basename matching must be confirmed before any source intervals are used in the final manifest. For acoustic statistics on local WAVs:
-
-```powershell
-python scripts/audit_pilot_wavs.py `
-    --review-csv manifests/pilot_transcript_review.csv `
-    --audio-dir data/interim/indicvoices_pilot_audio `
-    --output reports/pilot_audio_qa_audit.csv
-```
-
-RMS/energy statistics are triage signals only; human listening and transcript verification remain mandatory.
-
-
-## v0.5 — strict quality and duration-cohort pilot
-
-The first 23-record pilot showed that the source `decision=excellent` alone does not guarantee clean audio or complete boundaries. Read `docs/archive_size_and_next_experiment.md`. Do not download all five large `.tgz` archives just to match 23 candidate parents.
-
-The pilot exporter now accepts `--exclude-flags` and `--exclude-persistent-noise`, to reject rows where selected `verification_report` flags are true. These flags are filters for candidate selection, not final quality decisions.
-
-Run two pilots with separate output directories to compare short complete utterances against longer clips without overwriting your first pilot:
-
-```powershell
-python scripts/build_hf_pilot.py `
-    --dataset ai4bharat/IndicVoices `
-    --config hindi `
-    --split train `
-    --target-minutes 5 `
-    --min-duration 5 `
-    --max-duration 9.99 `
-    --max-scanned 5000 `
-    --max-per-speaker 1 `
-    --max-per-scenario 10 `
-    --exclude-flags noise_persistent,echo_present,chatter_persistent,mispronunciation,long_pauses `
-    --output-dir pilot_strict_5_10
-
-python scripts/build_hf_pilot.py `
-    --dataset ai4bharat/IndicVoices `
-    --config hindi `
-    --split train `
-    --target-minutes 5 `
-    --min-duration 10 `
-    --max-duration 60 `
-    --max-scanned 5000 `
-    --max-per-speaker 1 `
-    --max-per-scenario 10 `
-    --exclude-flags noise_persistent,echo_present,chatter_persistent,mispronunciation,long_pauses `
-    --output-dir pilot_strict_10_60
-```
-
-Compare both groups by listening for boundary completeness, intelligibility, transcript fidelity and whether the utterance is self-contained. Do not assume short clips are bad or long clips are good. Do not append either pilot to the final Part A manifest until review, source, transcript, translation and alignment gates are complete.
-
-
-## v0.6 — controlled synthetic Hindi TTS pipeline
-
-We have paused corpus expansion. The next branch creates 36 controlled Hindi seed utterances with paired English translation candidates. This isolates audio synthesis and TTS fidelity from broad corpus acquisition. All translations are marked **pending bilingual review**; all audio candidates are marked pending review. This is not a final Part A manifest.
-
-Official Sarvam Text-to-Speech REST accepts `model=bulbul:v3`, language-specific codes such as `hi-IN`, `speaker`, `speech_sample_rate`, `output_audio_codec`, `pace`, and `temperature`; the result's `audios` entries are base64-encoded WAV. See https://docs.sarvam.ai/api-reference/text-to-speech/convert . For the first tiny test, this project pins v3 / `hi-IN` / `shubh` / 24 kHz / pace 1.0 / temperature 0.2. The API may not regenerate identical audio later, so every successful response is archived and hashed.
-
-Install and validate text before calling the API:
-
-```powershell
+~~~powershell
 python -m pip install -r requirements-synthetic.txt
 python scripts/validate_synthetic_texts.py
 python scripts/synthesize_hindi_seed_audio.py --dry-run --max-records 3
-```
+~~~
 
-For the first actual run, ask for the key securely, rather than typing it into a command that becomes part of shell history:
+For a live run, set `SARVAM_API_KEY` only in the current shell/session. Never put credentials in source files, manifests, README, or commits. Read [docs/SYNTHETIC_PIPELINE.md](docs/SYNTHETIC_PIPELINE.md) first.
 
-```powershell
-$secure = Read-Host "Enter Sarvam API key" -AsSecureString
-$ptr = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
-try {
-    $env:SARVAM_API_KEY = [System.Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
-    python scripts/synthesize_hindi_seed_audio.py --max-records 3
-} finally {
-    [System.Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr)
-    Remove-Item Env:SARVAM_API_KEY -ErrorAction SilentlyContinue
-}
-```
+**Privacy:** audio created with competition API credits must be kept in private storage and must not be published or redistributed. Verify ignore status before adding any audio artefacts to Git.
 
-Do not paste API keys into chat or commit them. The TTS script defaults to at most three new API calls. It resumes from `data/synthetic/generated_audio.jsonl`, saves output WAVs under `data/synthetic/audio/`, and creates `manifests/synthetic_audio_review.csv`. Keep the output audio and response manifest backed up in private storage; do not publish/redistribute Sarvam API outputs. See `docs/SYNTHETIC_PIPELINE.md` for details.
+### 4. Run an ASR cross-check
 
-
-## v0.7 — finish the Part A candidate pipeline before Part B
-
-**Stay in Part A until reviewed audio, verbatim transcript, sentence translation, Hindi word timing, metadata and reproducibility checks are all complete.** This version adds an ASR cross-check, a sentence-level translation review queue, a local Hindi CTC word aligner, an alignment review sheet and a fail-closed builder that writes a *separate* ready manifest. It never appends to `manifests/part_a.jsonl`.
-
-### 1. Review all current synthetic seed translations
-
-The first 3 WAVs were listened to by the team, but transcript fidelity has not yet been ASR-cross-checked. The English targets in the seed bank also need bilingual review. A candidate in `synhi-0010` was corrected from “yesterday evening” to “tomorrow evening” because the Hindi says `कल ... हो जाएगी` (future). The revised bank is archived separately as `data/synthetic/hindi_seed_bank_v1_1.jsonl`; the Hindi TTS text is unchanged, so prior WAVs can be reused by fingerprint. Other self-correction examples are intentionally flagged for full-utterance review because evaluation references require the corrected meaning, not an abandoned value left as the final fact.
-
-Create the review sheet (it contains 108 sentence-level rows):
-
-```powershell
-python scripts/build_translation_review.py
-```
-
-Fill `hi_text_reviewed`, `en_text_reviewed`, set `translation_review_status=PASS` only after bilingual verification, and use `reviewer_notes` for entity/number/correction decisions. The script refuses to overwrite a pre-existing sheet unless `--force` is supplied.
-
-### 2. Run Sarvam ASR on the 3 reviewed WAVs
-
-The official REST STT endpoint supports `saaras:v4`, `mode=verbatim`, and Hindi `hi-IN`; it returns a transcript but **does not support word-level timestamps**. Audio is resampled to 16 kHz for the ASR request; the archived Part A candidate remains 24 kHz. References: https://docs.sarvam.ai/api-reference/speech-to-text/transcribe and https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/rest-api.
-
-```powershell
-python -m pip install -r requirements-asr.txt
+~~~powershell
 python scripts/run_sarvam_asr_audit.py --dry-run --max-records 3
 python scripts/run_sarvam_asr_audit.py --max-records 3
-```
+~~~
 
-Set `SARVAM_API_KEY` in the current PowerShell process first, as done in the v0.6 TTS instructions. Outputs are `data/synthetic/asr_outputs.jsonl` (cache/traceability) and `reports/synthetic_asr_comparison.csv` (editable human decision). The cache avoids repeat API charges for unchanged audio+settings. The script preserves human decisions if rerun. The ASR transcript is a cross-check, **not gold truth**; a low WER/CER is not an automatic pass, and spelling/loanword differences should be resolved by listening.
+Requires `SARVAM_API_KEY`. Outputs are cached with audio/settings fingerprints to avoid repeat calls for unchanged inputs. Inspect `reports/synthetic_asr_comparison.csv`. Do not treat an ASR transcript or WER/CER score as automatic proof of correctness.
 
-### 3. Fill the audio/transcript review sheet
+### 5. Review transcripts, translations and alignments
 
-Open `manifests/synthetic_audio_review.csv` and inspect each corresponding audio. For each record:
+- Complete the human review fields in the local synthetic-audio review CSV and the relevant translation review CSV.
+- Review English targets bilingually; pay special attention to names, numbers, negation, conditions, self-corrections and monetary units.
+- Accept the [AI4Bharat Hindi CTC model](https://huggingface.co/ai4bharat/indicwav2vec-hindi) terms and authenticate with `hf auth login` before alignment.
+- Run the aligner after transcript review. Diagnostic-only pending mode is for smoke tests; pending or diagnostic outputs are not final alignments.
 
-- `audio_review_status=PASS` only if audio quality and intelligibility are acceptable.
-- `boundary_status=PASS` only if the beginning and end are complete.
-- Put the transcript verified against audio in `hi_text_reviewed`; keep Hindi numbers as spoken words and English loanwords in Devanagari as the competition specifies.
-- Set `transcript_fidelity_status=PASS` only after listening and resolving the ASR differences.
-
-TTS input text is an excellent starting reference for synthetic audio, but it is not by itself proof that the synthesizer pronounced or emitted every word exactly.
-
-### 4. Generate Hindi word-level timings
-
-Sarvam's STT API reports only sentence/phrase-level timestamps, so it cannot satisfy the Part A word timing requirement by itself. This project uses a local CTC Viterbi forced aligner with `ai4bharat/indicwav2vec-hindi` to propose word boundaries. The model card is gated: accept its conditions on https://huggingface.co/ai4bharat/indicwav2vec-hindi, authenticate with `hf auth login`, then install dependencies. The model expects 16 kHz mono audio; this script resamples in memory and leaves the original 24 kHz WAV untouched.
-
-```powershell
+~~~powershell
 python -m pip install -r requirements-alignment.txt
-hf auth login
-python scripts/align_hindi_words.py --max-records 3 --allow-pending
+python scripts/align_hindi_words.py --max-records 3
 python scripts/export_alignment_review.py
-```
+python scripts/export_alignment_word_review.py
+~~~
 
-`--allow-pending` is for the initial aligner smoke test only. Once transcripts are reviewed, omit this switch. Alignments land in `data/synthetic/hindi_word_alignments.jsonl`, review rows in `manifests/hindi_alignment_review.csv`. The aligner is allowed to force-fit a wrong transcript; its timestamps and confidence are candidates. Inspect flags and sample word spans near clip start, middle, and end, then set `timing_review_status=PASS` only when the timings are acceptable. If transcript text changes, realign—the transcript hash check intentionally blocks stale alignments.
+Forced alignment can assign plausible times to incorrect text. Manual inspection of word boundaries and confidence flags is required.
 
-### 5. Build a separate ready manifest
+### 6. Build branch manifests and final audit
 
-The builder requires all of: audio review pass, complete boundary pass, transcript fidelity pass, a successful ASR result for the exact audio hash with human decision resolved, a word alignment plus reviewed timing status, and a bilingual-reviewed English target for every sentence. It will fail closed and explain blockers instead of silently including pending rows.
+The finalizers fail closed and write separate outputs for real and synthetic branches. The combined manifest is written only if both branch files exist, IDs are unique, validation passes and the source-hour estimate stays within the cap.
 
-```powershell
+~~~powershell
 python scripts/build_part_a_synthetic_ready.py
-```
+python scripts/build_part_a_real_ready.py
+python scripts/build_final_part_a.py
 
-If all gates pass it writes `manifests/part_a_synthetic_ready.jsonl` and validates its Part A shape and local WAV files. Run a source-hour audit:
+python scripts/validate_manifest.py manifests/part_a.jsonl --root .
+python scripts/audit_hours.py manifests/part_a.jsonl
+python scripts/build_part_a_run_card.py
+~~~
 
-```powershell
-python scripts/audit_hours.py manifests/part_a_synthetic_ready.jsonl
-python scripts/validate_manifest.py manifests/part_a_synthetic_ready.jsonl --root .
-```
+These are **end-stage commands**, not a promise that the current review sheets will pass. If release gates are pending, the builders should stop and report blockers; complete the reviews instead of bypassing them.
 
-This synthetic-only ready file is not yet the full competition submission: the licensed real-recording branch still needs its approved source intervals, transcript/alignment/translation QA and provenance accounting. Merge source branches only after their own release gates pass and the combined source-hour union is below 200 hours.
+## Part B — planned after Part A freeze
 
-### Reproducibility requirements
+Part B has not started. Once the dataset is approved and frozen:
 
-- Do not regenerate/replace audio just to recover the same text: archive exact non-deterministic TTS and ASR outputs. Request fingerprints and WAV hashes are stored.
-- Rerunnable synthesis now preserves fields in a prior review CSV rather than resetting human decisions to `PENDING`.
-- Review sheets are separate editable artifacts. Do not run a `--force` review-sheet generation after manual edits unless you intend to reset them.
-- Save the code commit, dependency versions, seed-bank version/hash, API settings, archived API response IDs, final manifests and QA reports for the frozen release.
-- Keep competition API outputs private; do not publish them.
+1. Inspect the released Sarvam checkpoint, supported training interface and inference code; establish an unchanged-checkpoint baseline.
+2. Generate English target audio for supervised pairs using the required Bulbul v3 configuration: speaker `shubh`, language code `en-IN`, 24 kHz; archive settings and exact outputs.
+3. Align English target words and manually audit names, amounts and numbers.
+4. Start with supported parameter-efficient fine-tuning (for example, LoRA/adapters) if compatible with the supplied model; benchmark full fine-tuning only if architecture and compute justify it.
+5. Compare baseline and fine-tuned versions on a held-out, speaker/source-separated evaluation set.
+6. Measure translation quality, intent/entity accuracy, time to first English audio, ongoing lag, end-of-input completion and audio naturalness.
+7. Experiment with streaming-aware supervision and chunk/latency policies only when supported by the released checkpoint; avoid premature commitments in Hindi verb-final constructions.
+8. Deploy the fine-tuned checkpoint behind the required WebSocket protocol, without an external ASR→MT/LLM→TTS translation cascade; package dependencies and weights for offline inference and validate with the official harness.
 
+The exact training architecture, hyperparameters and streaming method depend on the checkpoint and code released by the organizers. Those choices will be made from measured baselines, not assumed in advance.
 
-## Alignment workflow troubleshooting (v0.8)
+## Source references and data handling
 
-If `align_hindi_words.py` skips all rows because review statuses are PENDING, it does not create `data/synthetic/hindi_word_alignments.jsonl`. The exporter now reports this situation without a traceback.
+- [AI4Bharat IndicVoices dataset and README](https://huggingface.co/datasets/ai4bharat/IndicVoices) — candidate natural/spontaneous Hindi speech; verify current access and licence terms.
+- [IndicVoices paper](https://arxiv.org/abs/2403.01926) — dataset design and collection process.
+- [IndicVoices preprocessing code](https://github.com/AI4Bharat/IndicVoices/tree/master/data_prep_scripts) — chunk extraction from original audio and JSON annotations.
+- [Sarvam TTS API](https://docs.sarvam.ai/api-reference/text-to-speech/convert) — TTS configuration and response format.
+- [Sarvam speech-to-text API](https://docs.sarvam.ai/api-reference/speech-to-text/transcribe) — ASR configuration.
+- [AI4Bharat Hindi wav2vec2/CTC model](https://huggingface.co/ai4bharat/indicwav2vec-hindi) — candidate local acoustic model for word alignment.
 
-For a diagnostic-only model smoke test (not final Part A), run:
+**Licensing and privacy:** a repository-level licence does not replace source/version-level terms and attribution review. Do not commit gated, sensitive or redistribution-restricted recordings. Do not publish Sarvam API outputs made using competition credits, secrets, or competition model weights.
 
-```powershell
-python scripts/align_hindi_words.py --max-records 3 --allow-pending
-python scripts/export_alignment_review.py
-```
+## Development and tests
 
-For final alignment, first compare with ASR, listen to the WAV, fill `hi_text_reviewed`, and set `audio_review_status`, `transcript_fidelity_status`, and `boundary_status` to `PASS` only after verifying each one. Then run `align_hindi_words.py` **without** `--allow-pending`. Alignment output is still only a candidate and requires word-timing review.
+Run unit and regression tests from the project root:
+
+~~~powershell
+python -m unittest discover -s tests -v
+~~~
+
+Tests cover manifest/audio validation, source-hour accounting, pilot selection, synthetic TTS caching, ASR comparison/cache behaviour, CTC alignment, review preservation and finalization gates. A passing unit suite validates code paths and invariants; it does **not** certify the real dataset or substitute for manual review and the competition harness.
+
+## Guiding principle
+
+**Build an auditable data pipeline before scaling data or fine-tuning a model.** Every included record should be traceable, acoustically faithful, semantically correct, temporally aligned, legal to use, and reproducible from archived inputs.
