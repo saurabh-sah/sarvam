@@ -1,0 +1,85 @@
+{
+  "dataset": "ai4bharat/IndicVoices",
+  "config": "hindi",
+  "split": "train",
+  "sampled_rows": 3000,
+  "shuffle_seed": 20261014,
+  "shuffle_buffer": 500,
+  "duration_seconds": {
+    "min": 0.248,
+    "median": 6.397,
+    "p90": 14.463,
+    "p95": 17.247,
+    "max": 28.67,
+    "mean": 7.006
+  },
+  "duration_buckets": {
+    "10-30s": 777,
+    "5-10s": 1069,
+    "<1s": 379,
+    "1-5s": 775
+  },
+  "eligible_duration_transcript_speaker_candidates": {
+    "min_duration_seconds": 10.0,
+    "max_duration_seconds": 60.0,
+    "count": 777,
+    "total_hours_if_all_used": 3.0566
+  },
+  "unique_speakers_observed": 398,
+  "speakers_with_multiple_rows": 241,
+  "missing_verbatim_rows": 0,
+  "unparsed_verification_reports": 0,
+  "rows_marked_persistent_noise": 701,
+  "transcript_character_count": {
+    "median": 76.0,
+    "p90": 174.0
+  },
+  "verification_decisions": {
+    "excellent": 3000
+  },
+  "scenarios": {
+    "Extempore": 1719,
+    "Conversation": 1025,
+    "Read": 256
+  },
+  "task_names": {
+    "Conversation": 1025,
+    "Language Specific": 119,
+    "DOI - Sports": 100,
+    "District Specific": 91,
+    "DOI - News Media": 88,
+    "GK Questions": 87,
+    "Keywords Spotting": 78,
+    "DOI - Technology": 67,
+    "KYP - Technology": 67,
+    "Task of Fives": 65,
+    "DOI - Tourism": 58,
+    "KYP - Running": 57,
+    "KYP - Painting": 54,
+    "KYP - Traveling": 54,
+    "DOI - Education": 50,
+    "DOI - Animal Husbandry": 46,
+    "KYP - Drawing": 45,
+    "KYP - Singing": 41,
+    "Daily Life": 39,
+    "DOI - Health": 39,
+    "Swiggy Prompts": 38,
+    "KYP - Games": 36,
+    "DOI - Government": 35,
+    "KYP - Swimming": 34,
+    "Wikipedia Sentences": 33,
+    "DOI - Religion": 33,
+    "KYP - Cooking": 33,
+    "Ola/Uber Prompts": 31,
+    "KYP - Basic": 30,
+    "Product Review": 29
+  },
+  "states": {
+    "Uttar Pradesh": 1393,
+    "Madhya Pradesh": 775,
+    "Rajasthan": 474,
+    "Bihar": 350,
+    "Delhi": 8
+  },
+  "warning": "This is a shuffled metadata sample, not a census of the whole split. No audio was exported and no records were approved for Part A."
+}

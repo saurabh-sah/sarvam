@@ -1,0 +1,62 @@
+{
+  "dataset": "ai4bharat/IndicVoices",
+  "config": "hindi",
+  "split": "train",
+  "seed": 20261014,
+  "target_minutes": 5.0,
+  "selected_minutes": 3.602,
+  "target_reached": false,
+  "min_duration_seconds": 5.0,
+  "max_duration_seconds": 9.99,
+  "excluded_quality_flags": [
+    "chatter_persistent",
+    "echo_present",
+    "long_pauses",
+    "mispronunciation",
+    "noise_persistent"
+  ],
+  "allowed_quality_decisions": [
+    "excellent",
+    "good"
+  ],
+  "rows_scanned": 5000,
+  "selected_records": 30,
+  "unique_speakers": 30,
+  "scenarios_selected": {
+    "Extempore": 10,
+    "Conversation": 10,
+    "Read": 10
+  },
+  "rejections_and_counts": {
+    "rows_scanned": 5000,
+    "reject_duration_too_long": 1339,
+    "reject_duration_too_short": 1865,
+    "selected_records": 30,
+    "selected_seconds": 216.133,
+    "reject_quality_flag_noise_persistent": 419,
+    "reject_speaker_cap": 99,
+    "reject_quality_flag_echo_present": 53,
+    "reject_quality_flag_mispronunciation": 11,
+    "reject_scenario_cap": 1075,
+    "reject_quality_flag_off_topic": 38,
+    "reject_quality_flag_skipping_words": 2,
+    "reject_quality_flag_low_volume": 68,
+    "reject_quality_flag_chatter_persistent": 1
+  },
+  "outputs": {
+    "candidate_manifest": "manifests/pilot_candidates.jsonl",
+    "transcript_review_csv": "manifests/pilot_transcript_review.csv",
+    "source_file_registry": "manifests/pilot_source_files.csv",
+    "raw_audio_dir": "data/raw/indicvoices_hindi",
+    "normalized_audio_dir": "data/interim/indicvoices_pilot_audio"
+  },
+  "important": [
+    "This is not the official Part A manifest and must not be submitted as-is.",
+    "Listen to every selected WAV and correct the transcript to match speech, keeping fillers/repetitions and English words in Devanagari.",
+    "Quality flags are a triage aid, not proof of clean boundaries; human listening is still required.",
+    "Do not assume the displayed normalized text is verbatim.",
+    "Rights/redistribution review remains PENDING; confirm dataset terms and attribution before final inclusion.",
+    "The selected HF audio assets are treated as source files with interval 0..duration. Resolve parent-recording interval provenance before final source-hour accounting if required by your chosen source interpretation.",
+    "No translation or word-level alignment has been generated at this stage."
+  ]
+}

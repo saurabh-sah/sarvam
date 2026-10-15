@@ -1,0 +1,6 @@
+# Local Hindi CTC forced alignment. Accept the gated model conditions first on Hugging Face.
+# Install a PyTorch build appropriate to the local CPU/GPU separately if needed.
+transformers>=4.46.0
+numpy>=1.24.0
+scipy>=1.10.0
+soundfile>=0.12.1

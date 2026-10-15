@@ -1,0 +1,7 @@
+# Used only for metadata profiling and the tiny local audio pilot.
+datasets>=3.0.0
+huggingface_hub>=0.25.0
+numpy>=1.24.0
+scipy>=1.10.0
+soundfile>=0.12.1
+pandas>=2.2

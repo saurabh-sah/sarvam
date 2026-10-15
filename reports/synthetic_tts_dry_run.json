@@ -1,0 +1,31 @@
+{
+  "seed_records": 36,
+  "cached_or_generated_records": 0,
+  "new_audio_generated": 0,
+  "planned_requests": 3,
+  "dry_run": true,
+  "plan_preview": [
+    {
+      "id": "synhi-0001",
+      "request_fingerprint": "7b8f0860da4bb467495c196c8aab5c42714825c03765a07305547698e7158ddf",
+      "characters": 172,
+      "text_preview": "मेरा यूपीआई ट्रांजैक्शन फेल हो गया है। पैसे मेरे खाते से कट गए, लेकिन मर्चेंट को पेमेंट नहीं मि"
+    },
+    {
+      "id": "synhi-0002",
+      "request_fingerprint": "894ca442539a349458c9750c5cc4bf2293120ea12368656de738de0f42082b87",
+      "characters": 198,
+      "text_preview": "मुझे अपने दूसरे खाते में दो लाख रुपये ट्रांसफर करने हैं। अगर बेनेफिशियरी डिटेल्स सही हैं और ट्र"
+    },
+    {
+      "id": "synhi-0003",
+      "request_fingerprint": "a8db4d27f391b10dc88d95f91cdaa9bef5230e150ce5a50ed209be4fbc0cd2e5",
+      "characters": 168,
+      "text_preview": "मेरे सेविंग अकाउंट का नंबर नौ आठ सात छह पांच चार तीन दो एक शून्य है। कृपया इसे स्क्रीन पर दिख र"
+    }
+  ],
+  "errors": [],
+  "manifest": "/mnt/data/sarvam_part_a_v06/data/synthetic/generated_audio.jsonl",
+  "review_csv": "/mnt/data/sarvam_part_a_v06/manifests/synthetic_audio_review.csv",
+  "note": "All generated records remain candidates until audio, transcript fidelity, sentence translations and word-level timestamps have been reviewed/validated."
+}

@@ -1,0 +1,21 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+.env
+# Never commit audio or generated datasets to a public repository.
+data/raw/**
+data/interim/**
+data/final/**
+!data/raw/.gitkeep
+!data/interim/.gitkeep
+!data/final/audio/.gitkeep
+reports/private/**
+
+# Synthetic TTS audio is archived in the private project/dataset, not a public Git repo.
+data/synthetic/audio/**
+data/synthetic/generated_audio.jsonl
+manifests/synthetic_audio_review.csv
+reports/synthetic_tts_errors.json
+reports/synthetic_text_validation.json

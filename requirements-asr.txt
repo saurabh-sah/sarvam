@@ -1,0 +1,5 @@
+# Saaras ASR audit uses the REST API. TTS/ASR preparation needs local audio utilities only.
+requests>=2.31.0
+numpy>=1.24.0
+scipy>=1.10.0
+soundfile>=0.12.1
