@@ -1,0 +1,54 @@
+Sarvam Inter-IIT Tech Meet 15.0 — Submission Repository License & IP Notice
+=============================================================================
+
+Team: VaniStream (Cross-Language Communication: Real-Time Hindi -> English S2ST)
+
+1. Competition Intellectual Property (Problem Statement §10.5)
+--------------------------------------------------------------
+Per Section 10.5 of the Sarvam Inter-IIT Tech Meet 15.0 Problem Statement:
+"Sarvam holds all intellectual property in the code you submit, including your
+training code, and may use it as it sees fit."
+
+Accordingly, the submission source code, training code, evaluation scripts,
+and configuration files in this repository are submitted under Sarvam AI's
+competition IP terms and are NOT released under a permissive open-source
+license unless separately authorized by Sarvam AI.
+
+2. Base Checkpoint & Derived Model Weights (Problem Statement §10.4)
+--------------------------------------------------------------------
+The base checkpoint (dhruvsarvam/sarvam-base-checkpoint, derived from Kyutai's
+Hibiki-Zero 3B) and all fine-tuned adapters or merged weights derived from it
+may be used ONLY for this competition and MUST NOT be redistributed. No model
+weights are included in this repository.
+
+3. Sarvam API Outputs (Problem Statement §10.3)
+-----------------------------------------------
+Outputs generated with Sarvam APIs using competition credits (including Bulbul
+v3 synthesized English target audio) are permitted solely for building data,
+training, evaluating models for this competition, and sharing with Sarvam AI.
+They MUST NOT be published or redistributed. No Sarvam API audio outputs or
+raw synthetic target waveforms are included in this repository.
+
+4. Third-Party Upstream Corpora & Open-Source Models
+----------------------------------------------------
+Upstream public corpora, open-weight models, and tools referenced or called by
+the pipeline retain their original licenses, including (without limitation):
+
+  - IndicVoices / IndicVoices-R / Rasa / Shrutilipi / Kathbath / FLEURS /
+    MUCS Hinglish: CC-BY-4.0 (per respective upstream corpus cards)
+  - Lahaja (Hindi): MIT
+  - Volunteer recordings (manual_volunteer_collection_v1): Team-collected with
+    explicit volunteer consent (consent CSV excluded from repository)
+  - OmniVoice (k2-fsa/OmniVoice): CC-BY-NC (weights; synthetic Hindi speech)
+  - Vakyansh wav2vec2 Hindi CTC: MIT
+  - IndicTrans2 / SimAlign / Qwen2.5-7B-Instruct / Montreal Forced Aligner /
+    Moshi / Hibiki-Zero: per respective upstream open-source licenses
+
+Compliance with upstream license and consent requirements remains governed by
+each upstream project's terms and Section 10.1 of the Problem Statement.
+
+5. No Warranty
+--------------
+THIS REPOSITORY AND ITS DOCUMENTATION ARE PROVIDED "AS IS", WITHOUT WARRANTY
+OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT.
